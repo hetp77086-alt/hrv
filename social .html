@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KaamConnect — Social Feed & Local Workers Market</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        insta: {
+                            pink: '#E1306C',
+                            orange: '#F77737',
+                            purple: '#833AB4',
+                            blue: '#0095F6',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 2px 12px rgba(0, 0, 0, 0.04)',
+                        'card': '0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03)',
+                        'float': '0 16px 32px -8px rgba(15, 23, 42, 0.14)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #fafafa;
+            color: #0f172a;
+            -webkit-font-smoothing: antialiased;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Instagram-inspired gradient ring for stories */
+        .story-ring {
+            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            padding: 2.5px;
+        }
+        .story-ring-seen {
+            background: #cbd5e1;
+            padding: 2px;
+        }
+        @keyframes popHeart {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.35); }
+            100% { transform: scale(1); }
+        }
+        .heart-pop {
+            animation: popHeart 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-enter {
+            animation: fadeSlideUp 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-16 md:pb-0">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-16 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- =====================================================================
+         1. TOP HEADER BAR (Instagram-Style)
+    ====================================================================== -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-5xl mx-auto px-4 h-14 sm:h-16 flex items-center justify-between gap-3">
+            
+            <!-- Brand Logo -->
+            <div onclick="switchMainTab('feed')" class="flex items-center gap-2 cursor-pointer shrink-0">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center text-white shadow-xs">
+                    <i data-lucide="wrench" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </div>
+                <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+                    Kaam<span class="bg-gradient-to-r from-rose-500 to-purple-600 bg-clip-text text-transparent">Connect</span>
+                </span>
+            </div>
+
+            <!-- Active Location Pill (Quick Jump to Market Location Filter) -->
+            <button onclick="switchMainTab('market')" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/70 text-xs font-semibold text-slate-700 transition-colors">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-500"></i>
+                <span id="header-location-label">All Areas • Gandhinagar & Ahmedabad</span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+            </button>
+
+            <!-- Desktop Navigation Tabs (NO REELS! Market replaces Reels) -->
+            <nav class="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-full border border-slate-200/70">
+                <button onclick="switchMainTab('feed')" id="desk-nav-feed" class="px-4 py-1.5 rounded-full text-xs font-bold bg-white text-slate-900 shadow-2xs transition-all flex items-center gap-1.5">
+                    <i data-lucide="home" class="w-4 h-4"></i>
+                    Feed
+                </button>
+                <button onclick="switchMainTab('market')" id="desk-nav-market" class="px-4 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
+                    <i data-lucide="store" class="w-4 h-4 text-rose-500"></i>
+                    Market
+                    <span class="px-1.5 py-0.2 bg-rose-100 text-rose-600 text-[10px] font-bold rounded-full" id="desk-workers-count">8</span>
+                </button>
+                <button onclick="openCreatePostModal()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
+                    <i data-lucide="plus-square" class="w-4 h-4"></i>
+                    Post
+                </button>
+                <button onclick="switchMainTab('messages')" id="desk-nav-messages" class="px-4 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 relative">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    Messages
+                    <span id="desk-msg-badge" class="w-2 h-2 rounded-full bg-rose-500"></span>
+                </button>
+                <button onclick="switchMainTab('profile')" id="desk-nav-profile" class="px-4 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                    Profile
+                </button>
+            </nav>
+
+            <!-- Mobile Top Right Action: Quick Market & Messages -->
+            <div class="flex md:hidden items-center gap-1.5">
+                <button onclick="switchMainTab('market')" class="px-2.5 py-1.5 rounded-full bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-1 border border-rose-200/70">
+                    <i data-lucide="store" class="w-3.5 h-3.5"></i>
+                    Market
+                </button>
+                <button onclick="switchMainTab('messages')" class="relative p-2 text-slate-700 hover:bg-slate-100 rounded-full">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         2. MAIN APPLICATION CONTAINER
+    ====================================================================== -->
+    <main class="max-w-5xl w-full mx-auto px-3 sm:px-4 pt-4 pb-8 flex-1">
+
+        <!-- -----------------------------------------------------------------
+             TAB 1: INSTAGRAM-STYLE SOCIAL FEED
+        ------------------------------------------------------------------ -->
+        <section id="tab-feed" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Center Feed Column (7 Cols on Desktop, Centered Instagram Width) -->
+            <div class="lg:col-span-7 max-w-xl w-full mx-auto space-y-4">
+                
+                <!-- Stories Bar (Local Workers & Live Updates) -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-soft">
+                    <div class="flex items-center gap-4 overflow-x-auto no-scrollbar" id="stories-container">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Quick "Share Work / Ask Community" Prompt Bar -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-soft flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80" 
+                             onerror="this.src='https://placehold.co/100x100/e1306c/ffffff?text=R'"
+                             alt="You" class="w-9 h-9 rounded-full object-cover shrink-0">
+                        <button onclick="openCreatePostModal()" class="text-left text-xs sm:text-sm text-slate-400 hover:text-slate-600 truncate">
+                            Share a home repair photo, review, or worker update...
+                        </button>
+                    </div>
+                    <button onclick="openCreatePostModal()" class="px-3.5 py-1.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shrink-0 transition-colors flex items-center gap-1">
+                        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                        Post
+                    </button>
+                </div>
+
+                <!-- Feed Category Quick Chips -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5" id="feed-filter-chips">
+                    <!-- Rendered via JS -->
+                </div>
+
+                <!-- Instagram-Style Posts Stream -->
+                <div id="feed-posts-list" class="space-y-5">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Right Desktop Discovery Sidebar (5 Cols on Desktop) -->
+            <aside class="hidden lg:block lg:col-span-5 sticky top-20 space-y-4">
+                
+                <!-- Current User Switcher / Mini Card -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-soft flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80" 
+                             onerror="this.src='https://placehold.co/100x100/0f172a/ffffff?text=RP'"
+                             alt="Rohan Patel" class="w-12 h-12 rounded-full object-cover ring-2 ring-slate-100">
+                        <div>
+                            <div class="font-bold text-sm text-slate-900">rohan.patel_gj</div>
+                            <div class="text-xs text-slate-500">Rohan Patel • Kudasan, Gandhinagar</div>
+                        </div>
+                    </div>
+                    <button onclick="switchMainTab('profile')" class="text-xs font-bold text-sky-500 hover:text-sky-600">
+                        Profile
+                    </button>
+                </div>
+
+                <!-- Quick Market Finder Card -->
+                <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 rounded-2xl p-5 text-white shadow-card">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold uppercase tracking-wider">
+                            Live Local Market
+                        </span>
+                        <i data-lucide="store" class="w-5 h-5 text-rose-400"></i>
+                    </div>
+                    <h3 class="text-base font-extrabold mt-2.5">Need a Plumber or Electrician right now?</h3>
+                    <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                        Filter verified workers by your exact sector/area, check live availability, and call or message directly.
+                    </p>
+                    <div class="grid grid-cols-2 gap-2 mt-4">
+                        <button onclick="jumpToMarketCategory('Plumber')" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                            🔧 Plumbers
+                        </button>
+                        <button onclick="jumpToMarketCategory('Electrician')" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                            ⚡ Electricians
+                        </button>
+                    </div>
+                    <button onclick="switchMainTab('market')" class="mt-2.5 w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-purple-600 hover:opacity-95 text-white text-xs font-bold shadow-sm transition-all">
+                        Open Full Workers Market →
+                    </button>
+                </div>
+
+                <!-- Available Workers Near You -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-soft">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Available Nearby</span>
+                        <button onclick="switchMainTab('market')" class="text-xs font-bold text-slate-900 hover:underline">See All</button>
+                    </div>
+                    <div class="space-y-3" id="sidebar-available-workers">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+            </aside>
+        </section>
+
+        <!-- -----------------------------------------------------------------
+             TAB 2: WORKERS MARKETPLACE ('MARKET')
+        ------------------------------------------------------------------ -->
+        <section id="tab-market" class="hidden space-y-5 animate-enter">
+            
+            <!-- Market Header Banner & Register Worker CTA -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-soft">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Local Workers Market</h1>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span id="market-available-count">6</span> Available Now
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                            Filter verified Plumbers, Electricians, Carpenters & more by your location, check availability, and contact or message directly.
+                        </p>
+                    </div>
+                    <button onclick="openRegisterWorkerModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-2 shrink-0">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-emerald-400"></i>
+                        Join as a Worker
+                    </button>
+                </div>
+
+                <!-- SMART FILTER BAR: Search + Location + Available Only Toggle -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mt-5 pt-4 border-t border-slate-100">
+                    
+                    <!-- Search Input (5 Cols) -->
+                    <div class="md:col-span-5 relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input 
+                            type="text" 
+                            id="market-search-input" 
+                            placeholder="Search worker name, skill (e.g. pipe leak, wiring)..." 
+                            oninput="filterMarketWorkers()"
+                            class="w-full pl-10 pr-4 py-2.5 bg-slate-100/80 focus:bg-white border border-transparent focus:border-rose-500/40 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-4 focus:ring-rose-500/10 transition-all"
+                        >
+                    </div>
+
+                    <!-- Location Selector (4 Cols) -->
+                    <div class="md:col-span-4 relative">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-rose-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <select 
+                            id="market-location-select" 
+                            onchange="filterMarketWorkers()"
+                            class="w-full pl-10 pr-8 py-2.5 bg-slate-100/80 focus:bg-white border border-transparent focus:border-rose-500/40 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none cursor-pointer"
+                        >
+                            <option value="All">All Locations (Gandhinagar & Ahmedabad)</option>
+                            <option value="Kudasan, Gandhinagar">Kudasan, Gandhinagar</option>
+                            <option value="Sector 1-10, Gandhinagar">Sector 1-10, Gandhinagar</option>
+                            <option value="Sargasan, Gandhinagar">Sargasan, Gandhinagar</option>
+                            <option value="Infocity, Gandhinagar">Infocity, Gandhinagar</option>
+                            <option value="Navrangpura, Ahmedabad">Navrangpura, Ahmedabad</option>
+                            <option value="Satellite, Ahmedabad">Satellite, Ahmedabad</option>
+                        </select>
+                    </div>
+
+                    <!-- Available Now Toggle Switch (3 Cols) -->
+                    <div class="md:col-span-3 flex items-center justify-between bg-slate-100/80 px-3.5 py-2 rounded-xl">
+                        <label for="available-only-toggle" class="text-xs font-bold text-slate-700 cursor-pointer select-none flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Available Now
+                        </label>
+                        <input 
+                            type="checkbox" 
+                            id="available-only-toggle" 
+                            onchange="filterMarketWorkers()"
+                            class="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                        >
+                    </div>
+                </div>
+
+                <!-- Worker Profession Category Pills -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-4 mt-4 border-t border-slate-100" id="market-category-pills">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Filtered Workers Grid -->
+            <div id="market-workers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Rendered via JS -->
+            </div>
+        </section>
+
+        <!-- -----------------------------------------------------------------
+             TAB 3: DIRECT MESSAGES ('MESSAGES')
+        ------------------------------------------------------------------ -->
+        <section id="tab-messages" class="hidden animate-enter">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[74vh] min-h-[500px]">
+                
+                <!-- Conversations List (4 Cols) -->
+                <div id="chat-sidebar-pane" class="md:col-span-4 border-r border-slate-200 flex flex-col h-full">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <h2 class="font-extrabold text-base text-slate-900">Messages</h2>
+                        <span class="text-xs font-semibold text-slate-400">Direct Worker Chat</span>
+                    </div>
+                    <div class="flex-1 overflow-y-auto divide-y divide-slate-100" id="conversations-list">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Active Chat Thread (8 Cols) -->
+                <div id="chat-thread-pane" class="hidden md:flex md:col-span-8 flex-col h-full bg-slate-50/50">
+                    <!-- Chat Top Header -->
+                    <div class="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <button onclick="backToConversationsMobile()" class="md:hidden p-1.5 -ml-1 text-slate-600 hover:bg-slate-100 rounded-full">
+                                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                            </button>
+                            <img id="active-chat-avatar" src="" alt="Worker" class="w-10 h-10 rounded-full object-cover shrink-0">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <h3 id="active-chat-name" class="font-bold text-sm text-slate-900 truncate">Worker Name</h3>
+                                    <span id="active-chat-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">Available</span>
+                                </div>
+                                <p id="active-chat-meta" class="text-[11px] text-slate-500 truncate">Profession • Location</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="viewActiveChatWorkerProfile()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+                                View Details
+                            </button>
+                            <a id="active-chat-call-link" href="tel:+919876543210" onclick="notifyCallAction()" class="p-2 rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors" title="Call Worker">
+                                <i data-lucide="phone" class="w-4 h-4"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Chat Messages Scroll Area -->
+                    <div id="chat-messages-container" class="flex-1 p-4 overflow-y-auto space-y-3">
+                        <!-- Rendered via JS -->
+                    </div>
+
+                    <!-- Quick Reply Chips for Easy Inquiry -->
+                    <div class="px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                        <button type="button" onclick="sendQuickInquiry('Namaste! Are you available today for work?')" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-[11px] font-semibold text-slate-600 whitespace-nowrap transition-colors">
+                            👋 Available today?
+                        </button>
+                        <button type="button" onclick="sendQuickInquiry('What is your visiting & service charge?')" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-[11px] font-semibold text-slate-600 whitespace-nowrap transition-colors">
+                            💰 Visiting charge?
+                        </button>
+                        <button type="button" onclick="sendQuickInquiry('Can you come to my address in 1 hour?')" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-[11px] font-semibold text-slate-600 whitespace-nowrap transition-colors">
+                            📍 Come in 1 hour?
+                        </button>
+                    </div>
+
+                    <!-- Message Input Box -->
+                    <form onsubmit="handleSendMessage(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+                        <input 
+                            type="text" 
+                            id="chat-message-input" 
+                            placeholder="Message worker directly..." 
+                            class="flex-1 bg-slate-100 rounded-full px-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
+                        >
+                        <button type="submit" class="px-4 py-2.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold transition-colors flex items-center gap-1.5">
+                            <span>Send</span>
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- -----------------------------------------------------------------
+             TAB 4: USER PROFILE & SAVED WORKERS
+        ------------------------------------------------------------------ -->
+        <section id="tab-profile" class="hidden max-w-3xl mx-auto space-y-5 animate-enter">
+            <!-- Profile Header Card -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-soft">
+                <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                    <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80" 
+                         onerror="this.src='https://placehold.co/150x150/0f172a/ffffff?text=RP'"
+                         alt="Rohan Patel" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover ring-4 ring-slate-100">
+                    <div class="flex-1 text-center sm:text-left">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+                            <div>
+                                <h1 class="text-xl font-extrabold text-slate-900">Rohan Patel</h1>
+                                <p class="text-xs text-slate-500">@rohan.patel_gj • Kudasan, Gandhinagar</p>
+                            </div>
+                            <button onclick="openRegisterWorkerModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-purple-600 text-white text-xs font-bold shadow-xs hover:opacity-95 transition-opacity">
+                                + Register as a Service Worker
+                            </button>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-3">
+                            Homeowner & community member. Sharing verified local plumbers, electricians & home improvement work across Gandhinagar.
+                        </p>
+                        <div class="flex items-center justify-center sm:justify-start gap-6 mt-4 pt-4 border-t border-slate-100 text-xs">
+                            <div><span class="font-extrabold text-slate-900 text-sm" id="profile-posts-count">1</span> Posts</div>
+                            <div><span class="font-extrabold text-slate-900 text-sm" id="profile-saved-count">2</span> Saved Workers</div>
+                            <div><span class="font-extrabold text-slate-900 text-sm">4</span> Contacts Made</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Saved Workers List -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-soft">
+                <h2 class="font-extrabold text-base text-slate-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="bookmark" class="w-4 h-4 text-rose-500 fill-rose-500"></i>
+                    Saved Workers (Quick Contact)
+                </h2>
+                <div id="saved-workers-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =====================================================================
+         3. INSTAGRAM-STYLE BOTTOM NAVIGATION BAR (MOBILE)
+         Notice: NO REELS! 'Market' sits right in the center/second slot.
+    ====================================================================== -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 h-14 px-2 flex items-center justify-around">
+        <button onclick="switchMainTab('feed')" id="mob-nav-feed" class="flex flex-col items-center justify-center gap-0.5 text-slate-900 py-1 px-3">
+            <i data-lucide="home" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold">Feed</span>
+        </button>
+
+        <button onclick="switchMainTab('market')" id="mob-nav-market" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1 px-3">
+            <i data-lucide="store" class="w-5 h-5"></i>
+            <span class="text-[10px] font-semibold">Market</span>
+        </button>
+
+        <button onclick="openCreatePostModal()" class="flex flex-col items-center justify-center text-slate-700 py-1 px-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white flex items-center justify-center shadow-xs">
+                <i data-lucide="plus" class="w-5 h-5 stroke-[2.5]"></i>
+            </div>
+        </button>
+
+        <button onclick="switchMainTab('messages')" id="mob-nav-messages" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1 px-3 relative">
+            <i data-lucide="message-circle" class="w-5 h-5"></i>
+            <span class="text-[10px] font-semibold">Messages</span>
+            <span class="w-2 h-2 rounded-full bg-rose-500 absolute top-1 right-3"></span>
+        </button>
+
+        <button onclick="switchMainTab('profile')" id="mob-nav-profile" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1 px-3">
+            <i data-lucide="user" class="w-5 h-5"></i>
+            <span class="text-[10px] font-semibold">Profile</span>
+        </button>
+    </nav>
+
+    <!-- =====================================================================
+         MODAL 1: WORKER FULL DETAIL, CONTACT & MESSAGE PROFILE MODAL
+    ====================================================================== -->
+    <div id="worker-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full shadow-float border border-slate-200 overflow-hidden animate-enter max-h-[92vh] flex flex-col">
+            
+            <!-- Top Cover & Close -->
+            <div class="relative h-32 sm:h-36 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 shrink-0">
+                <button onclick="closeWorkerDetailModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center backdrop-blur-xs">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+                <div id="wmodal-availability-banner" class="absolute top-3.5 left-4 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-xs flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                    Available Now
+                </div>
+            </div>
+
+            <!-- Scrollable Worker Profile Content -->
+            <div class="px-5 sm:px-6 pb-6 -mt-12 overflow-y-auto space-y-5">
+                
+                <!-- Avatar & Primary Header -->
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div class="flex items-end gap-3.5">
+                        <img id="wmodal-avatar" src="" alt="Worker" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-4 border-white shadow-md bg-white">
+                        <div class="pb-1">
+                            <div class="flex items-center gap-1.5">
+                                <h2 id="wmodal-name" class="text-lg sm:text-xl font-extrabold text-slate-900">Worker Name</h2>
+                                <i data-lucide="badge-check" class="w-5 h-5 text-sky-500 fill-sky-500/10"></i>
+                            </div>
+                            <p id="wmodal-profession" class="text-xs sm:text-sm font-semibold text-rose-600">Master Plumber</p>
+                            <p id="wmodal-location" class="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i> Kudasan, Gandhinagar
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Save Worker Bookmark Button -->
+                    <button id="wmodal-save-btn" onclick="toggleSaveWorkerFromModal()" class="self-start sm:self-end px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <i data-lucide="bookmark" class="w-4 h-4"></i>
+                        <span id="wmodal-save-text">Save Contact</span>
+                    </button>
+                </div>
+
+                <!-- Key Metrics Strip -->
+                <div class="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200/70 text-center">
+                    <div>
+                        <div id="wmodal-rate" class="text-sm sm:text-base font-extrabold text-slate-900">₹249/visit</div>
+                        <div class="text-[11px] text-slate-500">Starting Charge</div>
+                    </div>
+                    <div class="border-x border-slate-200">
+                        <div id="wmodal-exp" class="text-sm sm:text-base font-extrabold text-slate-900">9 Yrs</div>
+                        <div class="text-[11px] text-slate-500">Experience</div>
+                    </div>
+                    <div>
+                        <div class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center justify-center gap-1">
+                            <span id="wmodal-rating">4.9</span>
+                            <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i>
+                        </div>
+                        <div class="text-[11px] text-slate-500"><span id="wmodal-reviews">64</span> Reviews</div>
+                    </div>
+                </div>
+
+                <!-- Direct Contact Box (Phone Number + Copy + Call + Message) -->
+                <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Direct Contact Details</div>
+                            <div id="wmodal-phone" class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">+91 98250 44120</div>
+                        </div>
+                        <button onclick="copyWorkerPhone()" class="px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-xs font-bold text-emerald-700 hover:bg-emerald-100/50 flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            Copy Number
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <a id="wmodal-call-btn" href="tel:+919825044120" onclick="notifyCallAction()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs transition-colors">
+                            <i data-lucide="phone-call" class="w-4 h-4"></i>
+                            Call Now
+                        </a>
+                        <button id="wmodal-msg-btn" class="py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs transition-colors">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                            Message in App
+                        </button>
+                    </div>
+                </div>
+
+                <!-- About & Services Offered -->
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">About & Work Expertise</h4>
+                    <p id="wmodal-bio" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+                    <div id="wmodal-skills" class="flex flex-wrap gap-1.5 mt-3">
+                        <!-- Skill pills rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Recent Work Gallery (Instagram-style 3-col photo grid) -->
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Recent Work Photos</h4>
+                    <div id="wmodal-gallery" class="grid grid-cols-3 gap-2">
+                        <!-- Photos rendered via JS -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2: CREATE INSTAGRAM-STYLE POST MODAL
+    ====================================================================== -->
+    <div id="create-post-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-float border border-slate-200 overflow-hidden animate-enter">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-extrabold text-base text-slate-900">Create New Post</h3>
+                <button onclick="closeCreatePostModal()" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreatePostSubmit(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Caption / Work Update</label>
+                    <textarea id="new-post-caption" required rows="3" placeholder="Share a completed repair job, recommend a worker, or ask for help..." class="w-full rounded-xl border border-slate-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/30"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Work Category</label>
+                        <select id="new-post-category" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
+                            <option value="Plumber">🔧 Plumber</option>
+                            <option value="Electrician">⚡ Electrician</option>
+                            <option value="Carpenter">🪚 Carpenter</option>
+                            <option value="Painter">🎨 Painter</option>
+                            <option value="AC Technician">❄️ AC Technician</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Location</label>
+                        <select id="new-post-location" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
+                            <option value="Kudasan, Gandhinagar">Kudasan, Gandhinagar</option>
+                            <option value="Sector 1-10, Gandhinagar">Sector 1-10, Gandhinagar</option>
+                            <option value="Sargasan, Gandhinagar">Sargasan, Gandhinagar</option>
+                            <option value="Navrangpura, Ahmedabad">Navrangpura, Ahmedabad</option>
+                            <option value="Satellite, Ahmedabad">Satellite, Ahmedabad</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Select Work Photo</label>
+                    <select id="new-post-photo" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
+                        <option value="https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=900&q=80">Modern Bathroom Plumbing & Fittings</option>
+                        <option value="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=900&q=80">Electrical Panel & Home Wiring</option>
+                        <option value="https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=80">Custom Wooden Furniture & Carpentry</option>
+                        <option value="https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=900&q=80">Interior Wall Painting Makeover</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Tag Worker from Market (Optional)</label>
+                    <select id="new-post-worker-tag" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-rose-50/40">
+                        <option value="">-- No Worker Tagged --</option>
+                        <!-- Populated via JS -->
+                    </select>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-purple-600 text-white text-xs font-bold shadow-sm hover:opacity-95">
+                    Share to Feed
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 3: REGISTER AS A WORKER IN MARKET MODAL
+    ====================================================================== -->
+    <div id="register-worker-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-float border border-slate-200 overflow-hidden animate-enter my-auto">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-extrabold text-base text-slate-900">Register Worker Profile</h3>
+                <button onclick="closeRegisterWorkerModal()" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleRegisterWorkerSubmit(event)" class="p-5 space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+                    <input type="text" id="reg-worker-name" required placeholder="e.g., Suresh Prajapati" class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Profession / Category</label>
+                        <select id="reg-worker-category" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
+                            <option value="Plumber">Plumber</option>
+                            <option value="Electrician">Electrician</option>
+                            <option value="Carpenter">Carpenter</option>
+                            <option value="Painter">Painter</option>
+                            <option value="AC Technician">AC Technician</option>
+                            <option value="Cleaner">Cleaner</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Visiting Charge (₹)</label>
+                        <input type="number" id="reg-worker-rate" required min="99" max="5000" value="249" class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Service Area / Location</label>
+                        <select id="reg-worker-location" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
+                            <option value="Kudasan, Gandhinagar">Kudasan, Gandhinagar</option>
+                            <option value="Sector 1-10, Gandhinagar">Sector 1-10, Gandhinagar</option>
+                            <option value="Sargasan, Gandhinagar">Sargasan, Gandhinagar</option>
+                            <option value="Infocity, Gandhinagar">Infocity, Gandhinagar</option>
+                            <option value="Navrangpura, Ahmedabad">Navrangpura, Ahmedabad</option>
+                            <option value="Satellite, Ahmedabad">Satellite, Ahmedabad</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number</label>
+                        <input type="tel" id="reg-worker-phone" required value="+91 98250 77810" class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Skills & Experience Summary</label>
+                    <textarea id="reg-worker-bio" required rows="2" placeholder="Describe your work experience, tools, and specialties..." class="w-full rounded-xl border border-slate-200 p-3 text-xs"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                    Publish to Workers Market
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 4: STORY VIEWER MODAL (Instagram-style)
+    ====================================================================== -->
+    <div id="story-modal" class="hidden fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4">
+        <div class="relative max-w-sm w-full h-[78vh] rounded-3xl overflow-hidden bg-slate-900 shadow-2xl flex flex-col justify-between">
+            <img id="story-modal-img" src="" alt="Story" class="absolute inset-0 w-full h-full object-cover opacity-85">
+            <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/80"></div>
+
+            <!-- Top Bar -->
+            <div class="relative z-10 p-4">
+                <div class="w-full h-1 bg-white/30 rounded-full overflow-hidden mb-3">
+                    <div class="h-full bg-white w-full rounded-full"></div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <img id="story-modal-avatar" src="" alt="User" class="w-9 h-9 rounded-full object-cover border border-white">
+                        <div>
+                            <div id="story-modal-name" class="text-xs font-bold text-white">Worker Name</div>
+                            <div id="story-modal-meta" class="text-[10px] text-slate-300">2h ago • Available Now</div>
+                        </div>
+                    </div>
+                    <button onclick="closeStoryModal()" class="p-1.5 rounded-full bg-black/40 text-white">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bottom Caption & Direct Hire CTA -->
+            <div class="relative z-10 p-5 space-y-3">
+                <p id="story-modal-caption" class="text-sm font-medium text-white leading-snug"></p>
+                <button id="story-modal-cta" class="w-full py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs shadow-md">
+                    View Worker Profile & Contact
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         JAVASCRIPT APPLICATION LOGIC & DATA
+    ====================================================================== -->
+    <script>
+        // --- 1. CATEGORIES & MOCK WORKERS DATA ---
+        const WORKER_CATEGORIES = [
+            { name: 'All', emoji: '✨' },
+            { name: 'Plumber', emoji: '🔧' },
+            { name: 'Electrician', emoji: '⚡' },
+            { name: 'Carpenter', emoji: '🪚' },
+            { name: 'Painter', emoji: '🎨' },
+            { name: 'AC Technician', emoji: '❄️' },
+            { name: 'Cleaner', emoji: '🧹' }
+        ];
+
+        let workers = [
+            {
+                id: 'w-1',
+                name: 'Rajeshbhai Mistri',
+                handle: '@rajesh_plumber_gnr',
+                category: 'Plumber',
+                title: 'Master Plumber & Pipe Fitting Specialist',
+                location: 'Kudasan, Gandhinagar',
+                distance: '1.2 km away',
+                available: true,
+                rate: 249,
+                experience: '11 Yrs',
+                rating: 4.9,
+                reviews: 128,
+                phone: '+91 98250 44120',
+                saved: true,
+                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+                bio: 'Specialist in concealed bathroom pipeline repairs, Jaguar/Hindware sanitary fittings, water tank motor installation, and urgent leakage fixes across Gandhinagar.',
+                skills: ['Leakage Repair', 'Bathroom Fittings', 'Water Motor', 'CPVC / UPVC Piping'],
+                gallery: [
+                    'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=400&q=80'
+                ]
+            },
+            {
+                id: 'w-2',
+                name: 'Vikram Solanki',
+                handle: '@vikram_electric_pro',
+                category: 'Electrician',
+                title: 'Certified Home & Commercial Electrician',
+                location: 'Sector 1-10, Gandhinagar',
+                distance: '2.4 km away',
+                available: true,
+                rate: 199,
+                experience: '8 Yrs',
+                rating: 4.8,
+                reviews: 96,
+                phone: '+91 98791 33219',
+                saved: true,
+                avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+                bio: 'Government-licensed wireman for MCB tripping issues, inverter & UPS installation, chandelier & LED profile lighting, and complete flat rewiring.',
+                skills: ['MCB & Short Circuit', 'Inverter Setup', 'LED Profile Lights', 'Switchboard Repair'],
+                gallery: [
+                    'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=400&q=80'
+                ]
+            },
+            {
+                id: 'w-3',
+                name: 'Maheshbhai Suthar',
+                handle: '@mahesh_woodworks',
+                category: 'Carpenter',
+                title: 'Modular Furniture & Door Lock Carpenter',
+                location: 'Sargasan, Gandhinagar',
+                distance: '1.8 km away',
+                available: true,
+                rate: 299,
+                experience: '14 Yrs',
+                rating: 4.95,
+                reviews: 142,
+                phone: '+91 94263 88104',
+                saved: false,
+                avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80',
+                bio: 'Custom modular kitchen cabinets, wardrobe sliding channel repairs, smart door lock installation, and custom wooden bed/sofa framing.',
+                skills: ['Modular Kitchen', 'Door Locks & Hinges', 'Wardrobe Repair', 'Custom Woodwork'],
+                gallery: [
+                    'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=400&q=80'
+                ]
+            },
+            {
+                id: 'w-4',
+                name: 'Imran Shaikh',
+                handle: '@imran_coolcare_ac',
+                category: 'AC Technician',
+                title: 'Split & Window AC Service & Gas Refill',
+                location: 'Infocity, Gandhinagar',
+                distance: '3.1 km away',
+                available: false,
+                rate: 349,
+                experience: '7 Yrs',
+                rating: 4.7,
+                reviews: 74,
+                phone: '+91 99090 55412',
+                saved: false,
+                avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80',
+                bio: 'Jet-pump foam AC servicing, R32/R410 gas charging, PCB repair, and split AC installation/uninstallation for Daikin, Voltas, LG & Mitsubishi.',
+                skills: ['Foam Jet Service', 'Gas Refilling', 'AC Installation', 'Cooling Fix'],
+                gallery: [
+                    'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=400&q=80'
+                ]
+            },
+            {
+                id: 'w-5',
+                name: 'Kiranbhai Parmar',
+                handle: '@kiran_royal_paints',
+                category: 'Painter',
+                title: 'Interior Texture, Waterproofing & Wall Painter',
+                location: 'Navrangpura, Ahmedabad',
+                distance: '14.5 km away',
+                available: true,
+                rate: 399,
+                experience: '12 Yrs',
+                rating: 4.85,
+                reviews: 89,
+                phone: '+91 98242 11908',
+                saved: false,
+                avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80',
+                bio: 'Asian Paints & Berger certified applicator. Wall putty, dampness waterproofing, royal play texture walls, and dust-free home repainting.',
+                skills: ['Wall Putty & Paint', 'Damp Waterproofing', 'Texture Design', 'Wood Polish'],
+                gallery: [
+                    'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=400&q=80'
+                ]
+            },
+            {
+                id: 'w-6',
+                name: 'Anita Ben Vaghela',
+                handle: '@anita_sparkle_home',
+                category: 'Cleaner',
+                title: 'Deep Home, Sofa & Kitchen Cleaning Expert',
+                location: 'Kudasan, Gandhinagar',
+                distance: '0.9 km away',
+                available: true,
+                rate: 299,
+                experience: '6 Yrs',
+                rating: 4.92,
+                reviews: 110,
+                phone: '+91 97277 60341',
+                saved: false,
+                avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80',
+                bio: 'Eco-friendly deep cleaning for 2BHK/3BHK flats, kitchen chimney degreasing, bathroom acid-free sanitization, and sofa shampooing.',
+                skills: ['Full Home Deep Clean', 'Kitchen Degreasing', 'Bathroom Sanitization', 'Sofa Cleaning'],
+                gallery: [
+                    'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=80'
+                ]
+            },
+            {
+                id: 'w-7',
+                name: 'Dineshbhai Patel',
+                handle: '@dinesh_plumb_ahm',
+                category: 'Plumber',
+                title: '24/7 Emergency Plumber & Solar Heater Tech',
+                location: 'Satellite, Ahmedabad',
+                distance: '18.2 km away',
+                available: true,
+                rate: 250,
+                experience: '15 Yrs',
+                rating: 4.88,
+                reviews: 154,
+                phone: '+91 98255 90211',
+                saved: false,
+                avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=80',
+                bio: 'Fast response for burst pipes, solar water heater pipelines, pressure pump setup, and kitchen sink blockages in Satellite & Bopal.',
+                skills: ['Emergency Leak', 'Solar Water Heater', 'Pressure Pump', 'Drainage Unblock'],
+                gallery: [
+                    'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=80'
+                ]
+            },
+            {
+                id: 'w-8',
+                name: 'Hardik Makwana',
+                handle: '@hardik_smart_wiring',
+                category: 'Electrician',
+                title: 'Smart Home Automation & Electrician',
+                location: 'Kudasan, Gandhinagar',
+                distance: '1.5 km away',
+                available: false,
+                rate: 249,
+                experience: '6 Yrs',
+                rating: 4.82,
+                reviews: 51,
+                phone: '+91 90992 14567',
+                saved: false,
+                avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80',
+                bio: 'Wi-Fi smart switches, Alexa/Google home lighting integration, CCTV camera wiring, and residential electrical fault troubleshooting.',
+                skills: ['Smart Switches', 'CCTV Wiring', 'Fan & Geyser Fix', 'Earthing Check'],
+                gallery: [
+                    'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=400&q=80'
+                ]
+            }
+        ];
+
+        // --- 2. INSTAGRAM-STYLE STORIES & FEED POSTS ---
+        const STORIES = [
+            {
+                id: 'st-1',
+                workerId: 'w-1',
+                name: 'Rajeshbhai',
+                avatar: workers[0].avatar,
+                image: 'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=700&q=80',
+                caption: 'Completed full Jaguar concealed diverter fitting in Kudasan! Free for 2 more visits today.',
+                time: '25m ago',
+                seen: false
+            },
+            {
+                id: 'st-2',
+                workerId: 'w-2',
+                name: 'Vikram Elec.',
+                avatar: workers[1].avatar,
+                image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=700&q=80',
+                caption: 'Upgraded a 3BHK distribution board with Havells RCBO protection in Sector 7.',
+                time: '1h ago',
+                seen: false
+            },
+            {
+                id: 'st-3',
+                workerId: 'w-3',
+                name: 'Mahesh Wood',
+                avatar: workers[2].avatar,
+                image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=700&q=80',
+                caption: 'Soft-close hydraulic kitchen drawers installed at Sargasan heights. DM for quotes!',
+                time: '3h ago',
+                seen: false
+            },
+            {
+                id: 'st-4',
+                workerId: 'w-6',
+                name: 'Anita Clean',
+                avatar: workers[5].avatar,
+                image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=700&q=80',
+                caption: 'Before/After kitchen chimney & tile deep sanitization in Kudasan!',
+                time: '4h ago',
+                seen: true
+            },
+            {
+                id: 'st-5',
+                workerId: 'w-5',
+                name: 'Kiran Paints',
+                avatar: workers[4].avatar,
+                image: 'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=700&q=80',
+                caption: 'Royal Play metallic texture wall finished in Navrangpura.',
+                time: '6h ago',
+                seen: true
+            }
+        ];
+
+        let feedPosts = [
+            {
+                id: 'p-1',
+                authorName: 'Rajeshbhai Mistri',
+                authorHandle: 'rajesh_plumber_gnr',
+                authorAvatar: workers[0].avatar,
+                verified: true,
+                location: 'Kudasan, Gandhinagar',
+                category: 'Plumber',
+                timestamp: '42 mins ago',
+                image: 'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=900&q=80',
+                caption: 'Finished a complete modern bathroom pipeline & rain-shower installation in Kudasan today 🔧💧 Zero leakage pressure-tested! If anyone in Gandhinagar needs urgent plumbing or motor fitting, message me directly.',
+                taggedWorkerId: 'w-1',
+                likes: 84,
+                liked: false,
+                saved: false,
+                comments: [
+                    { user: 'rohan.patel_gj', text: 'Super neat pipe alignment Rajeshbhai! Saving your contact.' },
+                    { user: 'neha_shah', text: 'Do you also repair solar water heater valves?' }
+                ]
+            },
+            {
+                id: 'p-2',
+                authorName: 'Vikram Solanki',
+                authorHandle: 'vikram_electric_pro',
+                authorAvatar: workers[1].avatar,
+                verified: true,
+                location: 'Sector 1-10, Gandhinagar',
+                category: 'Electrician',
+                timestamp: '2 hours ago',
+                image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=900&q=80',
+                caption: 'Rewired an entire main MCB distribution panel and installed warm LED cove profile lights ⚡💡 Safety first—always use proper earthing and ISI copper wiring. Available for evening visits today!',
+                taggedWorkerId: 'w-2',
+                likes: 119,
+                liked: true,
+                saved: true,
+                comments: [
+                    { user: 'amit_desai', text: 'Great work Vikram! Very punctual and fair charges.' }
+                ]
+            },
+            {
+                id: 'p-3',
+                authorName: 'Maheshbhai Suthar',
+                authorHandle: 'mahesh_woodworks',
+                authorAvatar: workers[2].avatar,
+                verified: true,
+                location: 'Sargasan, Gandhinagar',
+                category: 'Carpenter',
+                timestamp: '5 hours ago',
+                image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=80',
+                caption: 'Custom teakwood main door + smart fingerprint lock installation completed in Sargasan 🪚✨ Looking for custom wardrobe or door repairs? Check my Market card below.',
+                taggedWorkerId: 'w-3',
+                likes: 147,
+                liked: false,
+                saved: false,
+                comments: []
+            }
+        ];
+
+        // --- 3. CHAT CONVERSATIONS STATE ---
+        let conversations = {
+            'w-1': [
+                { from: 'worker', text: 'Namaste Rohanbhai! Kaise madad kar sakta hoon? Plumbing ke liye aaj main Kudasan me available hoon.', time: '10:30 AM' },
+                { from: 'me', text: 'Namaste Rajeshbhai! Kitchen sink ke neeche pipe me thoda leakage hai. Aap sham ko 5 baje aa sakte ho?', time: '10:32 AM' },
+                { from: 'worker', text: 'Ji bilkul, 5:00 PM ko aa jaunga. Visiting charge ₹249 hai jo final bill me adjust ho jayega.', time: '10:34 AM' }
+            ],
+            'w-2': [
+                { from: 'worker', text: 'Hello! Vikram here. Need help with electrical wiring, MCB, or inverter setup?', time: 'Yesterday' }
+            ]
+        };
+
+        // UI Filter State
+        let currentMainTab = 'feed';
+        let activeFeedCategory = 'All';
+        let activeMarketCategory = 'All';
+        let activeModalWorkerId = null;
+        let activeChatWorkerId = 'w-1';
+
+        // --- 4. INITIALIZATION ---
+        window.onload = function () {
+            renderStories();
+            renderFeedCategoryChips();
+            renderFeedPosts();
+            renderSidebarAvailableWorkers();
+            renderMarketCategoryPills();
+            filterMarketWorkers();
+            populateWorkerTagSelect();
+            renderConversationsList();
+            loadChatThread('w-1');
+            renderSavedWorkersProfile();
+            updateCounts();
+            lucide.createIcons();
+        };
+
+        // --- 5. NAVIGATION TAB SWITCHER (FEED / MARKET / MESSAGES / PROFILE) ---
+        function switchMainTab(tabName) {
+            currentMainTab = tabName;
+            const tabs = ['feed', 'market', 'messages', 'profile'];
+            
+            tabs.forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const deskBtn = document.getElementById(`desk-nav-${t}`);
+                const mobBtn = document.getElementById(`mob-nav-${t}`);
+
+                if (t === tabName) {
+                    section.classList.remove('hidden');
+                    if (deskBtn) {
+                        deskBtn.classList.add('bg-white', 'text-slate-900', 'shadow-2xs', 'font-bold');
+                        deskBtn.classList.remove('text-slate-600', 'font-semibold');
+                    }
+                    if (mobBtn) {
+                        mobBtn.classList.add('text-slate-900');
+                        mobBtn.classList.remove('text-slate-500');
+                    }
+                } else {
+                    section.classList.add('hidden');
+                    if (deskBtn) {
+                        deskBtn.classList.remove('bg-white', 'text-slate-900', 'shadow-2xs', 'font-bold');
+                        deskBtn.classList.add('text-slate-600', 'font-semibold');
+                    }
+                    if (mobBtn) {
+                        mobBtn.classList.remove('text-slate-900');
+                        mobBtn.classList.add('text-slate-500');
+                    }
+                }
+            });
+
+            if (tabName === 'market') filterMarketWorkers();
+            if (tabName === 'profile') renderSavedWorkersProfile();
+            if (tabName === 'messages') renderConversationsList();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        function jumpToMarketCategory(categoryName) {
+            activeMarketCategory = categoryName;
+            switchMainTab('market');
+            renderMarketCategoryPills();
+            filterMarketWorkers();
+            lucide.createIcons();
+        }
+
+        // --- 6. STORIES & INSTAGRAM FEED RENDERING ---
+        function renderStories() {
+            const container = document.getElementById('stories-container');
+            if (!container) return;
+
+            container.innerHTML = STORIES.map(st => `
+                <button onclick="openStoryModal('${st.id}')" class="flex flex-col items-center gap-1.5 shrink-0 group">
+                    <div class="w-15 h-15 sm:w-16 sm:h-16 rounded-full ${st.seen ? 'story-ring-seen' : 'story-ring'} transition-transform group-hover:scale-105">
+                        <img src="${st.avatar}" onerror="this.src='https://placehold.co/100x100/e1306c/ffffff?text=${st.name[0]}'" alt="${st.name}" class="w-full h-full rounded-full object-cover border-2 border-white">
+                    </div>
+                    <span class="text-[11px] font-medium text-slate-700 max-w-[68px] truncate">${st.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function openStoryModal(storyId) {
+            const st = STORIES.find(s => s.id === storyId);
+            if (!st) return;
+            st.seen = true;
+            renderStories();
+
+            document.getElementById('story-modal-img').src = st.image;
+            document.getElementById('story-modal-avatar').src = st.avatar;
+            document.getElementById('story-modal-name').textContent = st.name;
+            document.getElementById('story-modal-meta').textContent = `${st.time} • Verified Worker`;
+            document.getElementById('story-modal-caption').textContent = st.caption;
+            document.getElementById('story-modal-cta').onclick = () => {
+                closeStoryModal();
+                openWorkerDetailModal(st.workerId);
+            };
+
+            document.getElementById('story-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeStoryModal() {
+            document.getElementById('story-modal').classList.add('hidden');
+        }
+
+        function renderFeedCategoryChips() {
+            const container = document.getElementById('feed-filter-chips');
+            if (!container) return;
+
+            container.innerHTML = WORKER_CATEGORIES.map(cat => {
+                const active = activeFeedCategory === cat.name;
+                return `
+                    <button onclick="setFeedCategory('${cat.name}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${active ? 'bg-slate-900 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                        ${cat.emoji} ${cat.name}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setFeedCategory(cat) {
+            activeFeedCategory = cat;
+            renderFeedCategoryChips();
+            renderFeedPosts();
+            lucide.createIcons();
+        }
+
+        function renderFeedPosts() {
+            const container = document.getElementById('feed-posts-list');
+            if (!container) return;
+
+            const filtered = feedPosts.filter(p => activeFeedCategory === 'All' || p.category === activeFeedCategory);
+
+            container.innerHTML = filtered.map(post => {
+                const taggedWorker = post.taggedWorkerId ? workers.find(w => w.id === post.taggedWorkerId) : null;
+
+                return `
+                    <article class="bg-white rounded-2xl border border-slate-200/80 shadow-soft overflow-hidden animate-enter">
+                        <!-- Instagram Post Header -->
+                        <div class="px-4 py-3 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <img src="${post.authorAvatar}" onerror="this.src='https://placehold.co/100x100/0f172a/ffffff?text=${post.authorName[0]}'" alt="${post.authorName}" class="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200 shrink-0">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1">
+                                        <span class="font-bold text-xs sm:text-sm text-slate-900 truncate">${post.authorHandle}</span>
+                                        ${post.verified ? '<i data-lucide="badge-check" class="w-3.5 h-3.5 text-sky-500 shrink-0"></i>' : ''}
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 truncate">${post.location} • ${post.category}</div>
+                                </div>
+                            </div>
+                            ${taggedWorker ? `
+                                <button onclick="openWorkerDetailModal('${taggedWorker.id}')" class="px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold shrink-0 transition-colors">
+                                    Contact
+                                </button>
+                            ` : ''}
+                        </div>
+
+                        <!-- Post Work Photo (Double-Click to Like like Instagram) -->
+                        <div class="relative bg-slate-100 aspect-[4/3] overflow-hidden cursor-pointer" ondblclick="doubleClickLike('${post.id}')">
+                            <img src="${post.image}" onerror="this.src='https://placehold.co/800x600/f1f5f9/64748b?text=Completed+Work+Photo'" alt="Work Showcase" class="w-full h-full object-cover">
+                            <span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-xs text-white text-[11px] font-semibold">
+                                ${post.category} Work
+                            </span>
+                        </div>
+
+                        <!-- Instagram Action Icons Row -->
+                        <div class="px-4 pt-3 pb-1 flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <button onclick="togglePostLike('${post.id}')" class="hover:opacity-75 transition-transform active:scale-125">
+                                    <i data-lucide="heart" class="w-6 h-6 ${post.liked ? 'fill-rose-500 text-rose-500 heart-pop' : 'text-slate-800'}"></i>
+                                </button>
+                                <button onclick="focusPostComment('${post.id}')" class="hover:opacity-75">
+                                    <i data-lucide="message-circle" class="w-6 h-6 text-slate-800"></i>
+                                </button>
+                                ${taggedWorker ? `
+                                    <button onclick="openChatWithWorker('${taggedWorker.id}')" class="hover:opacity-75" title="Direct Message Worker">
+                                        <i data-lucide="send" class="w-6 h-6 text-slate-800"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                            <button onclick="togglePostSave('${post.id}')" class="hover:opacity-75">
+                                <i data-lucide="bookmark" class="w-6 h-6 ${post.saved ? 'fill-slate-900 text-slate-900' : 'text-slate-800'}"></i>
+                            </button>
+                        </div>
+
+                        <!-- Likes & Caption -->
+                        <div class="px-4 pb-3 space-y-1.5">
+                            <div class="text-xs font-extrabold text-slate-900">${post.likes} likes</div>
+                            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+                                <span class="font-bold mr-1">${post.authorHandle}</span>
+                                ${post.caption}
+                            </p>
+
+                            <!-- Direct Worker Hire/Contact Strip inside Post -->
+                            ${taggedWorker ? `
+                                <div class="mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <img src="${taggedWorker.avatar}" alt="${taggedWorker.name}" class="w-9 h-9 rounded-full object-cover shrink-0">
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-slate-900 truncate flex items-center gap-1.5">
+                                                ${taggedWorker.name}
+                                                <span class="w-2 h-2 rounded-full ${taggedWorker.available ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+                                            </div>
+                                            <div class="text-[11px] text-slate-500 truncate">
+                                                ${taggedWorker.category} • ₹${taggedWorker.rate}/visit • ${taggedWorker.available ? 'Available Now' : 'Busy'}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <button onclick="openChatWithWorker('${taggedWorker.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-[11px] font-bold">
+                                            Message
+                                        </button>
+                                        <button onclick="openWorkerDetailModal('${taggedWorker.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold">
+                                            Details
+                                        </button>
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            <!-- Comments Preview -->
+                            <div class="pt-1 space-y-1">
+                                ${post.comments.map(c => `
+                                    <div class="text-xs text-slate-700">
+                                        <span class="font-bold text-slate-900 mr-1">${c.user}</span>${c.text}
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400 pt-0.5">${post.timestamp}</div>
+                        </div>
+
+                        <!-- Add Comment Form -->
+                        <form onsubmit="submitPostComment(event, '${post.id}')" class="px-4 py-2.5 border-t border-slate-100 flex items-center gap-2">
+                            <input type="text" id="post-comment-input-${post.id}" placeholder="Add a comment..." class="flex-1 text-xs bg-transparent focus:outline-none text-slate-800 placeholder-slate-400">
+                            <button type="submit" class="text-xs font-bold text-sky-500 hover:text-sky-600">Post</button>
+                        </form>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function togglePostLike(postId) {
+            const post = feedPosts.find(p => p.id === postId);
+            if (!post) return;
+            post.liked = !post.liked;
+            post.likes += post.liked ? 1 : -1;
+            renderFeedPosts();
+            lucide.createIcons();
+        }
+
+        function doubleClickLike(postId) {
+            const post = feedPosts.find(p => p.id === postId);
+            if (!post || post.liked) return;
+            post.liked = true;
+            post.likes += 1;
+            renderFeedPosts();
+            lucide.createIcons();
+        }
+
+        function togglePostSave(postId) {
+            const post = feedPosts.find(p => p.id === postId);
+            if (!post) return;
+            post.saved = !post.saved;
+            renderFeedPosts();
+            lucide.createIcons();
+            showToast(post.saved ? 'Post saved!' : 'Removed from saved posts.');
+        }
+
+        function focusPostComment(postId) {
+            const input = document.getElementById(`post-comment-input-${postId}`);
+            if (input) input.focus();
+        }
+
+        function submitPostComment(e, postId) {
+            e.preventDefault();
+            const input = document.getElementById(`post-comment-input-${postId}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            const post = feedPosts.find(p => p.id === postId);
+            if (post) {
+                post.comments.push({ user: 'rohan.patel_gj', text });
+                renderFeedPosts();
+                lucide.createIcons();
+            }
+        }
+
+        function renderSidebarAvailableWorkers() {
+            const container = document.getElementById('sidebar-available-workers');
+            if (!container) return;
+
+            const avail = workers.filter(w => w.available).slice(0, 4);
+            container.innerHTML = avail.map(w => `
+                <div class="flex items-center justify-between gap-2">
+                    <div onclick="openWorkerDetailModal('${w.id}')" class="flex items-center gap-2.5 min-w-0 cursor-pointer group">
+                        <div class="relative shrink-0">
+                            <img src="${w.avatar}" alt="${w.name}" class="w-9 h-9 rounded-full object-cover">
+                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-900 group-hover:text-rose-600 truncate">${w.name}</div>
+                            <div class="text-[11px] text-slate-500 truncate">${w.category} • ${w.location.split(',')[0]}</div>
+                        </div>
+                    </div>
+                    <button onclick="openChatWithWorker('${w.id}')" class="text-xs font-bold text-sky-500 hover:text-sky-600 shrink-0">
+                        Message
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- 7. WORKERS MARKETPLACE ('MARKET') FILTERING & CARDS ---
+        function renderMarketCategoryPills() {
+            const container = document.getElementById('market-category-pills');
+            if (!container) return;
+
+            container.innerHTML = WORKER_CATEGORIES.map(cat => {
+                const isActive = activeMarketCategory === cat.name;
+                return `
+                    <button onclick="setMarketCategory('${cat.name}')" class="px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${isActive ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                        <span>${cat.emoji}</span>
+                        <span>${cat.name}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setMarketCategory(catName) {
+            activeMarketCategory = catName;
+            renderMarketCategoryPills();
+            filterMarketWorkers();
+            lucide.createIcons();
+        }
+
+        function filterMarketWorkers() {
+            const grid = document.getElementById('market-workers-grid');
+            if (!grid) return;
+
+            const searchVal = (document.getElementById('market-search-input')?.value || '').trim().toLowerCase();
+            const locationVal = document.getElementById('market-location-select')?.value || 'All';
+            const availableOnly = document.getElementById('available-only-toggle')?.checked || false;
+
+            // Update top header location pill label
+            const headerLocLabel = document.getElementById('header-location-label');
+            if (headerLocLabel) {
+                headerLocLabel.textContent = locationVal === 'All' ? 'All Areas • Gandhinagar & Ahmedabad' : locationVal;
+            }
+
+            const filtered = workers.filter(w => {
+                const matchCat = activeMarketCategory === 'All' || w.category === activeMarketCategory;
+                const matchLoc = locationVal === 'All' || w.location === locationVal;
+                const matchAvail = !availableOnly || w.available;
+                const matchQuery = !searchVal ||
+                    w.name.toLowerCase().includes(searchVal) ||
+                    w.category.toLowerCase().includes(searchVal) ||
+                    w.title.toLowerCase().includes(searchVal) ||
+                    w.location.toLowerCase().includes(searchVal) ||
+                    w.skills.some(s => s.toLowerCase().includes(searchVal));
+
+                return matchCat && matchLoc && matchAvail && matchQuery;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="search-x" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base">No workers found for this filter</h3>
+                        <p class="text-xs text-slate-500 mt-1">Try switching location to "All Locations" or unchecking "Available Now".</p>
+                        <button onclick="resetMarketFilters()" class="mt-4 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">
+                            Reset All Filters
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = filtered.map(w => `
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card overflow-hidden flex flex-col justify-between hover:shadow-float transition-all duration-200 animate-enter">
+                    <div class="p-4 sm:p-5">
+                        <!-- Top Row: Avatar, Name, Verified, Availability Pill -->
+                        <div class="flex items-start justify-between gap-3">
+                            <div onclick="openWorkerDetailModal('${w.id}')" class="flex items-center gap-3 min-w-0 cursor-pointer">
+                                <img src="${w.avatar}" onerror="this.src='https://placehold.co/120x120/0f172a/ffffff?text=${w.name[0]}'" alt="${w.name}" class="w-14 h-14 rounded-2xl object-cover ring-2 ring-slate-100 shrink-0">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1">
+                                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 truncate hover:text-rose-600 transition-colors">${w.name}</h3>
+                                        <i data-lucide="badge-check" class="w-4 h-4 text-sky-500 shrink-0"></i>
+                                    </div>
+                                    <span class="inline-block px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 text-[11px] font-bold mt-0.5">
+                                        ${w.category}
+                                    </span>
+                                    <div class="text-[11px] text-slate-500 flex items-center gap-1 mt-1 truncate">
+                                        <i data-lucide="map-pin" class="w-3 h-3 text-slate-400 shrink-0"></i>
+                                        <span>${w.location}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Live Availability Badge -->
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 flex items-center gap-1 ${w.available ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                                <span class="w-1.5 h-1.5 rounded-full ${w.available ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}"></span>
+                                ${w.available ? 'Available' : 'Busy'}
+                            </span>
+                        </div>
+
+                        <!-- Specialty Title & Skill Tags -->
+                        <p class="text-xs text-slate-600 mt-3 line-clamp-2 leading-relaxed">${w.title} — ${w.bio}</p>
+                        <div class="flex flex-wrap gap-1.5 mt-3">
+                            ${w.skills.slice(0, 3).map(sk => `
+                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-semibold">${sk}</span>
+                            `).join('')}
+                        </div>
+
+                        <!-- Rating, Experience & Visiting Price -->
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-slate-900 flex items-center gap-0.5">
+                                    <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i>
+                                    ${w.rating}
+                                </span>
+                                <span class="text-slate-400">(${w.reviews})</span>
+                                <span class="text-slate-300">•</span>
+                                <span class="font-semibold text-slate-600">${w.experience} exp</span>
+                            </div>
+                            <div class="font-extrabold text-slate-900 text-sm">
+                                ₹${w.rate}<span class="text-[11px] font-normal text-slate-500">/visit</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Action Buttons: Details | Call | Message -->
+                    <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 grid grid-cols-3 gap-2">
+                        <button onclick="openWorkerDetailModal('${w.id}')" class="py-2 px-2 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-slate-800 text-xs font-bold transition-colors flex items-center justify-center gap-1">
+                            <i data-lucide="info" class="w-3.5 h-3.5 text-slate-500"></i>
+                            Details
+                        </button>
+                        <a href="tel:${w.phone.replace(/\s+/g, '')}" onclick="notifyCallAction('${w.name}', '${w.phone}')" class="py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1">
+                            <i data-lucide="phone" class="w-3.5 h-3.5"></i>
+                            Call
+                        </a>
+                        <button onclick="openChatWithWorker('${w.id}')" class="py-2 px-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1">
+                            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                            Message
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function resetMarketFilters() {
+            activeMarketCategory = 'All';
+            document.getElementById('market-search-input').value = '';
+            document.getElementById('market-location-select').value = 'All';
+            document.getElementById('available-only-toggle').checked = false;
+            renderMarketCategoryPills();
+            filterMarketWorkers();
+        }
+
+        // --- 8. WORKER FULL DETAIL MODAL ---
+        function openWorkerDetailModal(workerId) {
+            const w = workers.find(item => item.id === workerId);
+            if (!w) return;
+
+            activeModalWorkerId = workerId;
+
+            document.getElementById('wmodal-avatar').src = w.avatar;
+            document.getElementById('wmodal-name').textContent = w.name;
+            document.getElementById('wmodal-profession').textContent = `${w.category} • ${w.title}`;
+            document.getElementById('wmodal-location').innerHTML = `<i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-500"></i> ${w.location} (${w.distance})`;
+            document.getElementById('wmodal-rate').textContent = `₹${w.rate}/visit`;
+            document.getElementById('wmodal-exp').textContent = w.experience;
+            document.getElementById('wmodal-rating').textContent = w.rating;
+            document.getElementById('wmodal-reviews').textContent = w.reviews;
+            document.getElementById('wmodal-phone').textContent = w.phone;
+            document.getElementById('wmodal-bio').textContent = w.bio;
+
+            // Availability banner
+            const banner = document.getElementById('wmodal-availability-banner');
+            if (w.available) {
+                banner.className = 'absolute top-3.5 left-4 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-xs flex items-center gap-1.5';
+                banner.innerHTML = `<span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> Available Now`;
+            } else {
+                banner.className = 'absolute top-3.5 left-4 px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-xs flex items-center gap-1.5';
+                banner.innerHTML = `<span class="w-2 h-2 rounded-full bg-white"></span> Currently Busy (Book Later)`;
+            }
+
+            // Save button state
+            document.getElementById('wmodal-save-text').textContent = w.saved ? 'Saved ✓' : 'Save Contact';
+
+            // Call & Message Actions
+            const callBtn = document.getElementById('wmodal-call-btn');
+            callBtn.href = `tel:${w.phone.replace(/\s+/g, '')}`;
+            callBtn.onclick = () => notifyCallAction(w.name, w.phone);
+
+            document.getElementById('wmodal-msg-btn').onclick = () => {
+                closeWorkerDetailModal();
+                openChatWithWorker(w.id);
+            };
+
+            // Skills pills
+            document.getElementById('wmodal-skills').innerHTML = w.skills.map(sk => `
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${sk}</span>
+            `).join('');
+
+            // Gallery photos
+            document.getElementById('wmodal-gallery').innerHTML = w.gallery.map(imgUrl => `
+                <div class="aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200/60">
+                    <img src="${imgUrl}" onerror="this.src='https://placehold.co/300x300/f1f5f9/64748b?text=Work'" alt="Past Work" class="w-full h-full object-cover hover:scale-105 transition-transform">
+                </div>
+            `).join('');
+
+            document.getElementById('worker-detail-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeWorkerDetailModal() {
+            document.getElementById('worker-detail-modal').classList.add('hidden');
+        }
+
+        function toggleSaveWorkerFromModal() {
+            const w = workers.find(item => item.id === activeModalWorkerId);
+            if (!w) return;
+            w.saved = !w.saved;
+            document.getElementById('wmodal-save-text').textContent = w.saved ? 'Saved ✓' : 'Save Contact';
+            updateCounts();
+            renderSavedWorkersProfile();
+            showToast(w.saved ? `${w.name}'s contact saved!` : 'Removed from saved contacts.');
+        }
+
+        function copyWorkerPhone() {
+            const w = workers.find(item => item.id === activeModalWorkerId);
+            if (!w) return;
+            const tempInput = document.createElement('input');
+            tempInput.value = w.phone;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Copied ${w.phone} to clipboard!`);
+        }
+
+        function notifyCallAction(name = 'Worker', phone = '') {
+            showToast(`Dialing ${name} (${phone})...`);
+        }
+
+        // --- 9. DIRECT MESSAGES ('MESSAGES') LOGIC ---
+        function openChatWithWorker(workerId) {
+            activeChatWorkerId = workerId;
+            if (!conversations[workerId]) {
+                const w = workers.find(item => item.id === workerId);
+                conversations[workerId] = [
+                    {
+                        from: 'worker',
+                        text: `Namaste! Main ${w ? w.name : 'Worker'} (${w ? w.category : ''}) bol raha hoon. Bataiye aapko kya kaam karwana hai?`,
+                        time: 'Just now'
+                    }
+                ];
+            }
+            switchMainTab('messages');
+            renderConversationsList();
+            loadChatThread(workerId);
+
+            // On mobile, show chat thread pane full width
+            if (window.innerWidth < 768) {
+                document.getElementById('chat-sidebar-pane').classList.add('hidden');
+                document.getElementById('chat-thread-pane').classList.remove('hidden');
+                document.getElementById('chat-thread-pane').classList.add('flex');
+            }
+            lucide.createIcons();
+        }
+
+        function backToConversationsMobile() {
+            document.getElementById('chat-sidebar-pane').classList.remove('hidden');
+            document.getElementById('chat-thread-pane').classList.add('hidden');
+            document.getElementById('chat-thread-pane').classList.remove('flex');
+        }
+
+        function renderConversationsList() {
+            const container = document.getElementById('conversations-list');
+            if (!container) return;
+
+            const workerIds = Object.keys(conversations);
+            container.innerHTML = workerIds.map(wId => {
+                const w = workers.find(item => item.id === wId);
+                if (!w) return '';
+                const msgs = conversations[wId];
+                const lastMsg = msgs[msgs.length - 1];
+                const isActive = wId === activeChatWorkerId;
+
+                return `
+                    <button onclick="openChatWithWorker('${w.id}')" class="w-full p-3.5 text-left flex items-center gap-3 transition-colors ${isActive ? 'bg-sky-50/70' : 'hover:bg-slate-50'}">
+                        <div class="relative shrink-0">
+                            <img src="${w.avatar}" alt="${w.name}" class="w-11 h-11 rounded-full object-cover">
+                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ${w.available ? 'bg-emerald-500' : 'bg-amber-500'} ring-2 ring-white"></span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="font-bold text-xs sm:text-sm text-slate-900 truncate">${w.name}</span>
+                                <span class="text-[10px] text-slate-400 shrink-0">${lastMsg ? lastMsg.time : ''}</span>
+                            </div>
+                            <div class="text-[11px] font-semibold text-rose-600">${w.category} • ${w.location.split(',')[0]}</div>
+                            <p class="text-xs text-slate-500 truncate mt-0.5">${lastMsg ? lastMsg.text : 'Tap to message'}</p>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function loadChatThread(workerId) {
+            const w = workers.find(item => item.id === workerId);
+            if (!w) return;
+
+            document.getElementById('active-chat-avatar').src = w.avatar;
+            document.getElementById('active-chat-name').textContent = w.name;
+            document.getElementById('active-chat-meta').textContent = `${w.category} • ${w.location} • ₹${w.rate}/visit`;
+
+            const badge = document.getElementById('active-chat-badge');
+            badge.textContent = w.available ? 'Available Now' : 'Busy';
+            badge.className = w.available
+                ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700'
+                : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700';
+
+            const callLink = document.getElementById('active-chat-call-link');
+            callLink.href = `tel:${w.phone.replace(/\s+/g, '')}`;
+            callLink.onclick = () => notifyCallAction(w.name, w.phone);
+
+            const msgBox = document.getElementById('chat-messages-container');
+            const msgs = conversations[workerId] || [];
+
+            msgBox.innerHTML = msgs.map(m => {
+                const isMe = m.from === 'me';
+                return `
+                    <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+                        <div class="max-w-[80%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${isMe ? 'bg-sky-500 text-white rounded-br-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs shadow-2xs'}">
+                            ${m.text}
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 px-1">${m.time}</span>
+                    </div>
+                `;
+            }).join('');
+
+            msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
+        function viewActiveChatWorkerProfile() {
+            if (activeChatWorkerId) {
+                openWorkerDetailModal(activeChatWorkerId);
+            }
+        }
+
+        function sendQuickInquiry(text) {
+            const input = document.getElementById('chat-message-input');
+            input.value = text;
+            handleSendMessage(new Event('submit'));
+        }
+
+        function handleSendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-message-input');
+            const text = input.value.trim();
+            if (!text || !activeChatWorkerId) return;
+
+            if (!conversations[activeChatWorkerId]) conversations[activeChatWorkerId] = [];
+            conversations[activeChatWorkerId].push({
+                from: 'me',
+                text,
+                time: 'Just now'
+            });
+
+            input.value = '';
+            loadChatThread(activeChatWorkerId);
+            renderConversationsList();
+
+            // Simulated helpful worker reply
+            const replyingWorkerId = activeChatWorkerId;
+            const worker = workers.find(w => w.id === replyingWorkerId);
+            setTimeout(() => {
+                conversations[replyingWorkerId].push({
+                    from: 'worker',
+                    text: `Ji bilkul! Main ${worker ? worker.location : 'aapke area'} me service deta hoon. Mera visiting charge ₹${worker ? worker.rate : 249} hai. Aap apna exact address ya photo bhej dijiye, main jaldi pahunch jaunga!`,
+                    time: 'Just now'
+                });
+                if (activeChatWorkerId === replyingWorkerId) {
+                    loadChatThread(replyingWorkerId);
+                }
+                renderConversationsList();
+            }, 850);
+        }
+
+        // --- 10. CREATE POST & REGISTER WORKER MODALS ---
+        function populateWorkerTagSelect() {
+            const select = document.getElementById('new-post-worker-tag');
+            if (!select) return;
+            select.innerHTML = `<option value="">-- No Worker Tagged --</option>` + workers.map(w => `
+                <option value="${w.id}">${w.name} (${w.category} - ${w.location.split(',')[0]})</option>
+            `).join('');
+        }
+
+        function openCreatePostModal() {
+            populateWorkerTagSelect();
+            document.getElementById('create-post-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCreatePostModal() {
+            document.getElementById('create-post-modal').classList.add('hidden');
+        }
+
+        function handleCreatePostSubmit(e) {
+            e.preventDefault();
+            const caption = document.getElementById('new-post-caption').value.trim();
+            const category = document.getElementById('new-post-category').value;
+            const location = document.getElementById('new-post-location').value;
+            const image = document.getElementById('new-post-photo').value;
+            const taggedWorkerId = document.getElementById('new-post-worker-tag').value || null;
+
+            feedPosts.unshift({
+                id: 'p-' + Date.now(),
+                authorName: 'Rohan Patel',
+                authorHandle: 'rohan.patel_gj',
+                authorAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80',
+                verified: false,
+                location,
+                category,
+                timestamp: 'Just now',
+                image,
+                taggedWorkerId,
+                likes: 1,
+                liked: true,
+                saved: false,
+                comments: []
+            });
+
+            document.getElementById('new-post-caption').value = '';
+            closeCreatePostModal();
+            switchMainTab('feed');
+            renderFeedPosts();
+            updateCounts();
+            lucide.createIcons();
+            showToast('Your post is live on the feed!');
+        }
+
+        function openRegisterWorkerModal() {
+            document.getElementById('register-worker-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeRegisterWorkerModal() {
+            document.getElementById('register-worker-modal').classList.add('hidden');
+        }
+
+        function handleRegisterWorkerSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-worker-name').value.trim();
+            const category = document.getElementById('reg-worker-category').value;
+            const rate = parseInt(document.getElementById('reg-worker-rate').value, 10) || 249;
+            const location = document.getElementById('reg-worker-location').value;
+            const phone = document.getElementById('reg-worker-phone').value.trim();
+            const bio = document.getElementById('reg-worker-bio').value.trim();
+
+            const newWorker = {
+                id: 'w-' + Date.now(),
+                name,
+                handle: '@' + name.toLowerCase().replace(/\s+/g, '_'),
+                category,
+                title: `Verified ${category} Specialist`,
+                location,
+                distance: '0.8 km away',
+                available: true,
+                rate,
+                experience: '5 Yrs',
+                rating: 5.0,
+                reviews: 1,
+                phone,
+                saved: true,
+                avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
+                bio,
+                skills: [category, 'Same-Day Visit', 'Verified Pro'],
+                gallery: [
+                    'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=400&q=80',
+                    'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=400&q=80'
+                ]
+            };
+
+            workers.unshift(newWorker);
+            closeRegisterWorkerModal();
+            updateCounts();
+            switchMainTab('market');
+            filterMarketWorkers();
+            renderSidebarAvailableWorkers();
+            showToast(`${name} is now listed as Available in the Workers Market!`);
+        }
+
+        // --- 11. PROFILE SAVED WORKERS & HELPERS ---
+        function renderSavedWorkersProfile() {
+            const container = document.getElementById('saved-workers-container');
+            if (!container) return;
+
+            const savedList = workers.filter(w => w.saved);
+            if (savedList.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-500 col-span-full">No saved workers yet. Open the Market tab to save plumbers or electricians for quick contact.</p>`;
+                return;
+            }
+
+            container.innerHTML = savedList.map(w => `
+                <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="${w.avatar}" alt="${w.name}" class="w-11 h-11 rounded-full object-cover shrink-0">
+                        <div class="min-w-0">
+                            <div class="font-bold text-xs sm:text-sm text-slate-900 truncate">${w.name}</div>
+                            <div class="text-[11px] text-rose-600 font-semibold">${w.category} • ₹${w.rate}/visit</div>
+                            <div class="text-[11px] text-slate-500 truncate">${w.phone}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <a href="tel:${w.phone.replace(/\s+/g, '')}" onclick="notifyCallAction('${w.name}', '${w.phone}')" class="p-2 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100">
+                            <i data-lucide="phone" class="w-4 h-4"></i>
+                        </a>
+                        <button onclick="openChatWithWorker('${w.id}')" class="p-2 rounded-lg bg-sky-50 text-sky-600 hover:bg-sky-100">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function updateCounts() {
+            const availCount = workers.filter(w => w.available).length;
+            const savedCount = workers.filter(w => w.saved).length;
+            const myPostsCount = feedPosts.filter(p => p.authorHandle === 'rohan.patel_gj').length;
+
+            document.getElementById('desk-workers-count').textContent = workers.length;
+            document.getElementById('market-available-count').textContent = availCount;
+            document.getElementById('profile-saved-count').textContent = savedCount;
+            document.getElementById('profile-posts-count').textContent = myPostsCount;
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-float flex items-center gap-2 animate-enter';
+            toast.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i><span>${msg}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.2s ease';
+                setTimeout(() => toast.remove(), 220);
+            }, 2800);
+        }
+    </script>
+</body>
+</html>
